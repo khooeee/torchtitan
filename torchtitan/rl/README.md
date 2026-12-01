@@ -231,9 +231,9 @@ The script installs the core and RL requirements (Monarch, OpenTelemetry, ...),
 matching PyTorch, torchvision and vLLM CUDA nightlies, TorchStore and
 batch-invariant ops (git main, without dependencies so they cannot replace the
 nightly torch), Mooncake and NIXL for `ModelStateDictTransport`, and the Flash
-Attention build for the local GPU: FA4 on Blackwell (SM100+), FA3 on Hopper
-(SM90). TorchTitan uses the FA2 implementation bundled with PyTorch on older
-GPUs such as A100. Flags documented in the script header select another CUDA
+Attention build for the local GPU: FA4 on datacenter Blackwell (SM10x), FA3 on
+Hopper (SM9x). TorchTitan uses the FA2 implementation bundled with PyTorch on
+other GPUs, such as A100 and consumer Blackwell (SM12x). Flags documented in the script header select another CUDA
 tag (`--cuda`), force Flash Attention versions (`--flash-attn`), or install
 `nvcc` for FlashInfer's JIT when no CUDA toolkit is present (`--nvcc`).
 
