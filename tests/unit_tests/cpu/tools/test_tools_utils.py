@@ -78,8 +78,10 @@ def test_get_local_device_rejects_out_of_range_rank(
         ((9, 1), "FA3"),
         ((10, 0), "FA4"),
         ((10, 3), "FA4"),
-        # SM 11.0+ falls through to the newest known impl (FA4).
-        ((11, 0), "FA4"),
+        # torch's FA4 wrapper only runs on SM9x/SM10x; SM11x and SM12x
+        # (consumer Blackwell, e.g. RTX 5090) use torch's built-in FA2.
+        ((11, 0), None),
+        ((12, 0), None),
     ],
 )
 def test_get_cuda_flash_attention_impl(monkeypatch, capability, expected_impl):
@@ -112,10 +114,8 @@ def test_get_cuda_flash_attention_impl_on_rocm(monkeypatch):
 def test_missing_flash_attention_raises(
     monkeypatch, capability, impl, module, missing_parent
 ):
-    monkeypatch.setattr(
-        "torchtitan.tools.utils.has_cuda_capability",
-        lambda major, minor: capability >= (major, minor),
-    )
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(torch.cuda, "get_device_capability", lambda: capability)
     monkeypatch.setattr(torch.version, "hip", None)
     find_spec = Mock(
         return_value=None,

@@ -41,19 +41,21 @@ def get_cuda_flash_attention_impl() -> str | None:
     """Return the FlashAttention implementation for the current CUDA architecture."""
 
     # ROCm has neither FA3 nor FA4: torch's flash_attn_interface is CUDA-only.
-    # This has to be checked explicitly, because has_cuda_capability() below is
-    # just torch.cuda.get_device_capability() >= (major, minor) and AMD devices
-    # report a capability too -- gfx950 (MI350X) reports (9, 5), which satisfies
-    # the (9, 0) test and would select FA3 on hardware that cannot run it.
-    if torch.version.hip is not None:
+    # This has to be checked explicitly, because AMD devices report a CUDA
+    # capability too -- gfx950 (MI350X) reports (9, 5), which would select FA3
+    # on hardware that cannot run it.
+    if torch.version.hip is not None or not torch.cuda.is_available():
         return None
 
-    # FA4 advertises Hopper support, but as of writing it hangs under
-    # torch.compile there, so Hopper (sm90) stays on FA3.
-    # https://github.com/pytorch/torchtitan/pull/4413
-    if has_cuda_capability(10, 0):
+    # torch's FA4 wrapper (torch.nn.attention._fa4) only runs on SM9x and SM10x,
+    # and FA4 hangs under torch.compile on Hopper
+    # (https://github.com/pytorch/torchtitan/pull/4413), so only SM10x uses FA4
+    # and Hopper stays on FA3. Everything else, including SM12x consumer
+    # Blackwell (e.g. RTX 5090), uses torch's built-in FA2.
+    major, _ = torch.cuda.get_device_capability()
+    if major == 10:
         impl, module = "FA4", "flash_attn.cute"
-    elif has_cuda_capability(9, 0):
+    elif major == 9:
         impl, module = "FA3", "flash_attn_interface"
     else:
         return None

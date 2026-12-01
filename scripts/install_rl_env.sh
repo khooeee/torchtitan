@@ -22,7 +22,7 @@
 #   --skip-base    Skip requirements.txt and the RL requirements, e.g. in the
 #                  CI image that already contains them.
 #   --flash-attn   Comma-separated versions to install, or auto (default):
-#                  FA4 on SM100+, FA3 on SM90, none elsewhere or without a GPU.
+#                  FA4 on SM10x, FA3 on SM9x, none elsewhere or without a GPU.
 #   --nvcc         Install nvidia-cuda-nvcc so FlashInfer can JIT-compile its
 #                  kernels when no CUDA toolkit is installed.
 #   --constraint   Extra constraint file for the nightly resolve (repeatable).
@@ -112,7 +112,7 @@ if not torch.cuda.is_available():
     print("none")
 else:
     major, _ = torch.cuda.get_device_capability()
-    print("4" if major >= 10 else "3" if major == 9 else "none")
+    print("4" if major == 10 else "3" if major == 9 else "none")
 PY
 )
 fi
